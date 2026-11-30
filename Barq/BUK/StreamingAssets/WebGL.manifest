@@ -1,0 +1,10 @@
+ManifestFileVersion: 0
+CRC: 170217154
+AssetBundleManifest:
+  AssetBundleInfos:
+    Info_0:
+      Name: playscene
+      Dependencies: {}
+    Info_1:
+      Name: menu
+      Dependencies: {}

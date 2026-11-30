@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport"
+          content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes" />
+    <title>Scream</title>
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            /* Prevent scrolling */
+            width: 100%;
+            height: 100%;
+        }
+
+        #unity-container {
+            position: absolute;
+            /* These Should be 100% */
+            width: 100%;
+            height: 100%;
+        }
+
+        #unity-canvas {
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-repeat: no-repeat;
+        }
+
+        #pause-btn {
+            margin: 0;
+            position: relative;
+            left: 50%;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="unity-container">
+        <canvas id="unity-canvas"></canvas>
+    </div>
+    <div></div>
+    <script src="Build/Scream.loader.js"></script>
+    <script>var startTime = new Date().getTime();
+        InitializeLoadingEvent();
+        const canvas = document.querySelector("#unity-canvas");
+        const config = {
+            dataUrl: "Build/Scream.data",
+            frameworkUrl: "Build/Scream.framework.js",
+            codeUrl: "Build/Scream.wasm",
+            companyName: "DefaultCompany",
+            productName: "My project",
+            productVersion: "1.0",
+            // matchWebGLToCanvasSize: false, // Uncomment this to separately control WebGL canvas render size and DOM element size.
+            // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
+        };
+        var MyGameInstance = null;
+        var MaxProgress = -1;
+        createUnityInstance(canvas, config, (progress) => {
+            if (progress > MaxProgress) {
+                MaxProgress = progress;
+                BroadcastGameLoadingEvent(progress);
+            }
+        }).then((unityInstance) => {
+            MyGameInstance = unityInstance; // <-- this
+            //Splash Screen Shows Here
+            CalculateLoadTime(startTime);
+
+            //Comment the next line to Fully Integrate Native
+            console.log("Good Luck Kartik");
+            //doStartTest();
+            console.log(MyGameInstance);
+        });
+
+        //Loading Container Functions
+        function InitializeLoadingEvent() {
+            addEventListener("onGameLoading", (e) => {
+                try {
+                    if (
+                        window.webkit &&
+                        window.webkit.messageHandlers &&
+                        window.webkit.messageHandlers.onGameLoading
+                    ) {
+                        console.log("IOS Interceptor:: onGameLoading");
+                        window.webkit.messageHandlers.onGameLoading.postMessage(e.detail);
+                    } else if (BarraqAndroidBridge != undefined) {
+                        console.log("BarraqAndroidBridge:: onGameLoading");
+                        BarraqAndroidBridge.onGameLoading(JSON.stringify(e.detail));
+                    } else {
+                        console.log("non-native environment:: onGameLoading");
+                    }
+                } catch (err) {
+                    console.warn("error while trying to run nativley - ", err.message);
+                    console.log("non-native environment::onGameLoading");
+                }
+            });
+        }
+        function BroadcastGameLoadingEvent(progress) {
+            console.log(
+                "HTML -> Native  onGameLoading Event, Progress = " + progress
+            );
+            const event = new CustomEvent("onGameLoading", {
+                detail: {
+                    message: "Game Load Percentage: " + progress,
+                    data: {
+                        load_progress: progress,
+                    },
+                },
+            });
+            dispatchEvent(event);
+        }
+        function CalculateLoadTime(bootTimestamp) {
+            var loadedTimestamp = new Date().getTime();
+            //console.log("Timestamps : ", bootTimestamp ,loadedTimestamp );
+            var difference = loadedTimestamp - bootTimestamp;
+
+            var minutes = parseInt(difference / 1000 / 60);
+            var seconds = parseInt((difference / 1000) % 60);
+            console.log(
+                "Game Loadtime = " + difference + " ms",
+                "which is equlivlent to " + minutes + ":" + seconds + " minutes"
+            );
+        }
+        //Input Functions
+        function doInitiate(encodedData) {
+            //Expected Encoded
+            console.log("Calling DoInitiate From Native");
+            if (MyGameInstance) {
+                MyGameInstance.SendMessage("JS", "DoInitiate", encodedData);
+            }
+        }
+        function doClose() {
+            if (MyGameInstance) {
+                MyGameInstance.SendMessage("JS", "DoQuit");
+            }
+        }
+
+        function doPause() {
+            if (MyGameInstance) {
+                MyGameInstance.SendMessage("JS", "DoPause");
+            }
+        }
+        function doResume() {
+            if (MyGameInstance) {
+                MyGameInstance.SendMessage("JS", "DoResume");
+            }
+        }
+        function doConnectionLost() {
+            if (MyGameInstance) {
+                MyGameInstance.SendMessage("JS", "DoConnectionLost");
+            }
+        }
+        function doConnectionRegained() {
+            if (MyGameInstance) {
+                MyGameInstance.SendMessage("JS", "DoConnectionRegained");
+            }
+        }
+        function doExitGame() {
+            if (MyGameInstance) {
+                MyGameInstance.SendMessage("JS", "DoExitGame");
+            }
+        }
+        function doStartTest() {
+            var encodedData =
+                "ewogICAiZ2FtZV9kYXRhIjp7CiAgICAgICJnYW1lX3R5cGUiOiJGRUFUVVJFRCIsCiAgICAgICJnYW1lX2NvbnRyb2xfc3lzdGVtX3R5cGUiOiJTQ1JFQU0iLAogICAgICAiZ2FtZV9jb250cm9sX3N5c3RlbSI6ewogICAgICAgICAibWF4X3Jld2FyZF9mYWlsX3NhZmUiOjEwMCwKICAgICAgICAgInJlY29ubmVjdGlvbl93aW5kb3dfc2Vjb25kcyI6MzAsCiAgICAgICAgICJyZXN1bXB0aW9uX3dpbmRvd19zZWNvbmRzIjo2MCwKICAgICAgICAgInBsYXRmb3Jtc19wZXJfcGhhc2UiOjEwLAogICAgICAgICAicGhhc2VzIjpbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAgImRpZmZpY3VsdHlfc3RlcCI6OCwKICAgICAgICAgICAgICAgInBsYXRmb3JtX2Ryb3BfdGltZV9zZWNvbmRzIjoxNSwKICAgICAgICAgICAgICAgInBsYXRmb3JtX2xhbmRpbmdfcmV3YXJkIjowLjI1LAogICAgICAgICAgICAgICAicGxhdGZvcm1fY29tcG9zaXRpb24iOlsKICAgICAgICAgICAgICAgICAgNiwKICAgICAgICAgICAgICAgICAgMCwKICAgICAgICAgICAgICAgICAgMiwKICAgICAgICAgICAgICAgICAgMiwKICAgICAgICAgICAgICAgICAgMCwKICAgICAgICAgICAgICAgICAgMAogICAgICAgICAgICAgICBdCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAgImRpZmZpY3VsdHlfc3RlcCI6MTAsCiAgICAgICAgICAgICAgICJwbGF0Zm9ybV9kcm9wX3RpbWVfc2Vjb25kcyI6MTAsCiAgICAgICAgICAgICAgICJwbGF0Zm9ybV9sYW5kaW5nX3Jld2FyZCI6MC40MCwKICAgICAgICAgICAgICAgInBsYXRmb3JtX2NvbXBvc2l0aW9uIjpbCiAgICAgICAgICAgICAgICAgIDQsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDAsCiAgICAgICAgICAgICAgICAgIDAKICAgICAgICAgICAgICAgXQogICAgICAgICAgICB9LAogICAgICAgICAgICB7CiAgICAgICAgICAgICAgICJkaWZmaWN1bHR5X3N0ZXAiOjEzLAogICAgICAgICAgICAgICAicGxhdGZvcm1fZHJvcF90aW1lX3NlY29uZHMiOjgsCiAgICAgICAgICAgICAgICJwbGF0Zm9ybV9sYW5kaW5nX3Jld2FyZCI6MC43NSwKICAgICAgICAgICAgICAgInBsYXRmb3JtX2NvbXBvc2l0aW9uIjpbCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDEsCiAgICAgICAgICAgICAgICAgIDEKICAgICAgICAgICAgICAgXQogICAgICAgICAgICB9LAogICAgICAgICAgICB7CiAgICAgICAgICAgICAgICJkaWZmaWN1bHR5X3N0ZXAiOjE1LAogICAgICAgICAgICAgICAicGxhdGZvcm1fZHJvcF90aW1lX3NlY29uZHMiOjYsCiAgICAgICAgICAgICAgICJwbGF0Zm9ybV9sYW5kaW5nX3Jld2FyZCI6MSwKICAgICAgICAgICAgICAgInBsYXRmb3JtX2NvbXBvc2l0aW9uIjpbCiAgICAgICAgICAgICAgICAgIDAsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDIsCiAgICAgICAgICAgICAgICAgIDEsCiAgICAgICAgICAgICAgICAgIDMKICAgICAgICAgICAgICAgXQogICAgICAgICAgICB9CiAgICAgICAgIF0KICAgICAgfQogICB9LAogICAidXNlcl9kYXRhIjp7CiAgICAgICJ1c2VyX3Byb3BlcnRpZXMiOnsKICAgICAgICAgImhpZ2hlc3Rfd2lubmluZ19hbW91bnQiOjEwLAogICAgICAgICAiYXR0ZW1wdF90eXBlIjoiUkVBTCIKICAgICAgfQogICB9Cn0=";
+            if (MyGameInstance) {
+                MyGameInstance.SendMessage("JS", "DoInitiate", encodedData);
+            }
+        }</script>
+</body>
+<!-- Latest Version As Of 09/10/2024. -->
+</html>
