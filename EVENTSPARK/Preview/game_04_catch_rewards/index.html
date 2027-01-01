@@ -55,9 +55,9 @@
       var loaderUrl = buildUrl + "/game_04_catch_rewards.loader.js";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/game_04_catch_rewards.data.br",
-        frameworkUrl: buildUrl + "/game_04_catch_rewards.framework.js.br",
-        codeUrl: buildUrl + "/game_04_catch_rewards.wasm.br",
+        dataUrl: buildUrl + "/game_04_catch_rewards.data",
+        frameworkUrl: buildUrl + "/game_04_catch_rewards.framework.js",
+        codeUrl: buildUrl + "/game_04_catch_rewards.wasm",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "Event SPARK",
@@ -87,13 +87,14 @@
       // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
       // expected to change.
 
-            var meta = document.createElement('meta');
+      var meta = document.createElement('meta');
       meta.name = 'viewport';
       meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
       document.getElementsByTagName('head')[0].appendChild(meta);
       document.querySelector("#unity-container").className = "unity-embed";
       canvas.style.width = "100%";
       canvas.style.height = "100%";
+
 
       document.querySelector("#unity-loading-bar").style.display = "block";
 
